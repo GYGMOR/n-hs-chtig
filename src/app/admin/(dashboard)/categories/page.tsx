@@ -13,12 +13,24 @@ export default function AdminCategoriesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function load() {
-    const res = await fetch("/api/admin/categories");
-    if (res.ok) setCategories(await res.json());
+  function fetchCategories(): Promise<Category[] | null> {
+    return fetch("/api/admin/categories").then((res) => (res.ok ? res.json() : null));
   }
 
-  useEffect(() => { load(); }, []);
+  async function load() {
+    const data = await fetchCategories();
+    if (data) setCategories(data);
+  }
+
+  useEffect(() => {
+    let active = true;
+    fetchCategories().then((data) => {
+      if (active && data) setCategories(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -51,14 +63,15 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Kategorien</h1>
+      <h1 className="text-2xl font-bold text-gray-900">Kategorien</h1>
+      <p className="text-sm text-gray-500 mt-1 mb-8">Kategorien erscheinen im Shop als Filter (z. B. «Taschen», «Wohnen»). Kategorien mit Produkten können nicht gelöscht werden.</p>
 
       {/* New category */}
       <form onSubmit={handleCreate} className="flex gap-3 mb-8">
         <input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="Neue Kategorie"
+          placeholder="Neue Kategorie, z. B. Accessoires"
           className={fieldClass + " flex-1"}
         />
         <button
@@ -93,10 +106,10 @@ export default function AdminCategoriesPage() {
                       autoFocus
                       className={fieldClass + " flex-1"}
                     />
-                    <button onClick={() => handleEdit(cat.id)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors">
+                    <button onClick={() => handleEdit(cat.id)} aria-label="Speichern" className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors">
                       <Check className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setEditId(null)} className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors">
+                    <button onClick={() => setEditId(null)} aria-label="Abbrechen" className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -108,12 +121,14 @@ export default function AdminCategoriesPage() {
                     </div>
                     <button
                       onClick={() => { setEditId(cat.id); setEditName(cat.name); }}
+                      title="Umbenennen"
                       className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(cat.id)}
+                      title="Löschen"
                       className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />

@@ -2,7 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { sendNewsletterConfirmation } from "@/lib/email";
 
 export async function POST(req: Request) {
-  const { email } = await req.json();
+  const body = await req.json().catch(() => ({}));
+  const email = String(body.email ?? "").trim().toLowerCase();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return Response.json({ error: "Ungültige E-Mail-Adresse" }, { status: 400 });

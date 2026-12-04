@@ -3,7 +3,8 @@ import { sendPasswordResetEmail } from "@/lib/email";
 import crypto from "crypto";
 
 export async function POST(req: Request) {
-  const { email } = await req.json();
+  const body = await req.json().catch(() => ({}));
+  const email = String(body.email ?? "").trim().toLowerCase();
   if (!email) return Response.json({ error: "E-Mail erforderlich" }, { status: 400 });
 
   const customer = await prisma.customer.findUnique({ where: { email } });

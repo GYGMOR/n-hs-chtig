@@ -3,10 +3,12 @@
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Scissors } from "lucide-react";
 import Link from "next/link";
+import { useSiteSettings } from "@/components/SiteSettingsProvider";
 
 export default function Hero() {
+  const settings = useSiteSettings();
   return (
-    <section className="relative min-h-[95vh] flex items-center justify-center pt-24 pb-16 overflow-hidden">
+    <section className="relative min-h-[95vh] flex items-center justify-center pt-32 md:pt-40 pb-24 overflow-hidden">
       <div className="absolute inset-0 fabric-pattern opacity-[0.04]" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] md:w-[1000px] md:h-[1000px] bg-accent-rose/[0.03] rounded-full blur-[140px] animate-pulse-slow" />
 
@@ -19,7 +21,7 @@ export default function Hero() {
             className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 rounded-full glass border-black/[0.05] mb-8 md:mb-12 shadow-sm"
           >
             <Scissors className="w-3 h-3 sm:w-4 sm:h-4 text-accent-rose rotate-90" />
-            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] sm:tracking-[0.4em] text-foreground/50">Atelier Zürich • Handgefertigt</span>
+            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.3em] sm:tracking-[0.4em] text-foreground/50">{settings.heroBadge}</span>
           </motion.div>
 
           <motion.h1
@@ -38,7 +40,7 @@ export default function Hero() {
             transition={{ duration: 1, delay: 0.4 }}
             className="text-base sm:text-lg md:text-xl lg:text-2xl text-foreground/40 mb-10 md:mb-16 max-w-2xl mx-auto leading-relaxed font-light px-2"
           >
-            Wir erschaffen zeitlose Unikate mit Seele. Jedes Stück erzählt eine Geschichte von Leidenschaft, Tradition und Schweizer Präzision.
+            {settings.heroSubtitle}
           </motion.p>
 
           <motion.div

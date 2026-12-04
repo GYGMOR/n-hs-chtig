@@ -4,30 +4,7 @@ import Link from "next/link";
 import * as motion from "framer-motion/client";
 import { prisma } from "@/lib/prisma";
 import CMSImage from "@/components/CMSImage";
-
-const featuredProducts = [
-  {
-    id: 1,
-    name: "Artisan Leder-Shopper",
-    price: "249.00",
-    category: "Taschen",
-    image: "https://images.unsplash.com/photo-1544816153-0973059430c5?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: 2,
-    name: "Keramik-Vase 'Minimalist'",
-    price: "89.00",
-    category: "Wohnen",
-    image: "https://images.unsplash.com/photo-1581783898377-1c85bf937427?q=80&w=800&auto=format&fit=crop",
-  },
-  {
-    id: 3,
-    name: "Leinen-Kissenbezug",
-    price: "65.00",
-    category: "Textilien",
-    image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?q=80&w=800&auto=format&fit=crop",
-  },
-];
+import { getSettings } from "@/lib/settings";
 
 const trustBadges = [
   { icon: Star, label: "Erstklassige Qualität", sub: "Handverlesene Materialien" },
@@ -36,16 +13,15 @@ const trustBadges = [
   { icon: ShieldCheck, label: "Limitierte Auflagen", sub: "Einzigartige Kreationen" },
 ];
 
-export const dynamic = "force-dynamic";
+
 
 export default async function Home() {
-  let cmsImages: any[] = [];
-  let dbProducts: any[] = [];
+  const settings = await getSettings();
+  let cmsImages: { key: string; url: string; alt: string; label: string }[] = [];
+  let dbProducts: { id: number; name: string; price: number; images: string[]; category: { name: string } }[] = [];
   try {
-    [cmsImages, dbProducts] = await Promise.all([
-      prisma.websiteImage.findMany({
-        where: { page: "home" },
-      }),
+    const [images, featured] = await Promise.all([
+      prisma.websiteImage.findMany({ where: { page: "home" } }),
       prisma.product.findMany({
         where: { active: true, featured: true },
         take: 3,
@@ -53,24 +29,30 @@ export default async function Home() {
         orderBy: { createdAt: "desc" },
       }),
     ]);
+    cmsImages = images;
+    dbProducts = featured;
+    // Keine Startseiten-Produkte markiert? → die neusten Produkte anzeigen
+    if (dbProducts.length === 0) {
+      dbProducts = await prisma.product.findMany({
+        where: { active: true },
+        take: 3,
+        include: { category: true },
+        orderBy: { createdAt: "desc" },
+      });
+    }
   } catch (err) {
     console.error("Failed to fetch database items for Home page:", err);
   }
 
-  const cmsImageMap = cmsImages.reduce((acc, img) => {
-    acc[img.key] = img;
-    return acc;
-  }, {} as Record<string, typeof cmsImages[0]>);
+  const cmsImageMap = Object.fromEntries(cmsImages.map((img) => [img.key, img]));
 
-  const productsToRender = dbProducts.length > 0
-    ? dbProducts.map((p) => ({
-        id: p.id,
-        name: p.name,
-        price: p.price.toFixed(2),
-        category: p.category.name,
-        image: p.images[0] || "",
-      }))
-    : featuredProducts;
+  const productsToRender = dbProducts.map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: p.price.toFixed(2),
+    category: p.category.name,
+    image: p.images[0] || "",
+  }));
 
   return (
     <div className="flex flex-col">
@@ -160,9 +142,14 @@ export default async function Home() {
               </motion.div>
             ))}
           </div>
+          {productsToRender.length === 0 && (
+            <p className="text-center text-foreground/40 text-lg italic py-12">
+              Die neue Kollektion entsteht gerade im Atelier – schauen Sie bald wieder vorbei.
+            </p>
+          )}
         </div>
       </section>
- 
+
       {/* Brand Story Section */}
       <section className="section-padding px-4 sm:px-6 bg-background relative overflow-hidden">
         <div className="absolute inset-0 fabric-pattern opacity-[0.03] pointer-events-none" />
@@ -206,7 +193,7 @@ export default async function Home() {
               </div>
 
               <p className="text-base md:text-lg lg:text-xl text-foreground/50 leading-relaxed font-light">
-                In unserem Atelier in Zürich verbinden wir die Stille der Konzentration mit der Präzision der Handarbeit. Wir glauben nicht an Trends, sondern an bleibende Werte.
+                {settings.brandStoryText}
               </p>
 
               <div className="grid grid-cols-2 gap-8 pt-4">

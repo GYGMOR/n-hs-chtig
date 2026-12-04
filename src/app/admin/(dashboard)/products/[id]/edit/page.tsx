@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
 import ProductForm from "@/components/admin/ProductForm";
 import { notFound } from "next/navigation";
 
@@ -10,6 +11,7 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
   const [product, categories, featuredCount] = await Promise.all([
     prisma.product.findUnique({ where: { id: Number(id) } }),
     prisma.category.findMany({ orderBy: { name: "asc" } }),
@@ -20,7 +22,8 @@ export default async function EditProductPage({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-8">Produkt bearbeiten</h1>
+      <Link href="/admin/products" className="text-sm text-gray-500 hover:text-gray-900">← Zurück zu den Produkten</Link>
+      <h1 className="text-2xl font-bold text-gray-900 mt-2 mb-6">Produkt bearbeiten</h1>
       <ProductForm
         categories={categories}
         productId={product.id}

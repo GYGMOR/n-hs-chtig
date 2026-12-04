@@ -1,4 +1,13 @@
 import nodemailer from "nodemailer";
+import { escapeHtml } from "@/lib/api-errors";
+import { addressOneLine, getSettings } from "@/lib/settings";
+
+/** Fusszeile für alle E-Mails: © Jahr Marke · Adresse (aus den Admin-Einstellungen) */
+async function footerLine(): Promise<string> {
+  const s = await getSettings();
+  const address = addressOneLine(s);
+  return escapeHtml(`© ${new Date().getFullYear()} ${s.brandName}${address ? ` · ${address}` : ""}`);
+}
 
 function createTransport() {
   const port = Number(process.env.SMTP_PORT ?? 587);
@@ -51,7 +60,7 @@ async function sendEmail(options: EmailOptions) {
     try {
       const apiKey = process.env.SMTP_PASS;
       
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         from: options.from,
         to: [options.to],
         subject: options.subject,
@@ -129,7 +138,7 @@ export async function sendOrderConfirmation(order: OrderEmailData, pdfBuffer: Bu
     .map(
       (i) =>
         `<tr>
-          <td style="padding:8px 12px;border-bottom:1px solid #f0e8e0;">${i.name}</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #f0e8e0;">${escapeHtml(i.name)}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #f0e8e0;text-align:center;">${i.quantity}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #f0e8e0;text-align:right;">CHF ${(i.price * i.quantity).toFixed(2)}</td>
         </tr>`
@@ -155,7 +164,7 @@ export async function sendOrderConfirmation(order: OrderEmailData, pdfBuffer: Bu
     </div>
     <div style="padding:48px;">
       <h2 style="margin:0 0 8px;font-size:28px;font-weight:700;color:#1a1a1a;">Vielen Dank für Ihre Bestellung!</h2>
-      <p style="color:#666;margin:0 0 32px;font-size:16px;">Hallo ${order.customerName}, Ihre Bestellung ist eingegangen.</p>
+      <p style="color:#666;margin:0 0 32px;font-size:16px;">Hallo ${escapeHtml(order.customerName)}, Ihre Bestellung ist eingegangen.</p>
       <div style="background:#faf8f5;border-radius:12px;padding:20px 24px;margin-bottom:32px;">
         <p style="margin:0;font-size:13px;color:#999;letter-spacing:2px;text-transform:uppercase;font-weight:600;">Bestellnummer</p>
         <p style="margin:6px 0 0;font-size:16px;font-weight:700;color:#1a1a1a;font-family:monospace;">${order.orderId}</p>
@@ -186,10 +195,10 @@ export async function sendOrderConfirmation(order: OrderEmailData, pdfBuffer: Bu
       <div style="background:#faf8f5;border-radius:12px;padding:20px 24px;margin-bottom:40px;">
         <p style="margin:0 0 8px;font-size:11px;color:#999;letter-spacing:2px;text-transform:uppercase;font-weight:600;">Lieferadresse</p>
         <p style="margin:0;color:#1a1a1a;line-height:1.7;">
-          ${order.customerName}<br/>
-          ${order.shippingAddress.address}<br/>
-          ${order.shippingAddress.postalCode} ${order.shippingAddress.city}<br/>
-          ${order.shippingAddress.country}
+          ${escapeHtml(order.customerName)}<br/>
+          ${escapeHtml(order.shippingAddress.address)}<br/>
+          ${escapeHtml(order.shippingAddress.postalCode)} ${escapeHtml(order.shippingAddress.city)}<br/>
+          ${escapeHtml(order.shippingAddress.country)}
         </p>
       </div>
       <p style="color:#666;font-size:14px;line-height:1.7;">
@@ -198,7 +207,7 @@ export async function sendOrderConfirmation(order: OrderEmailData, pdfBuffer: Bu
       </p>
     </div>
     <div style="background:#faf8f5;padding:24px 48px;text-align:center;border-top:1px solid #f0e8e0;">
-      <p style="margin:0;color:#999;font-size:12px;">© ${new Date().getFullYear()} Nähsüchtig · Kirchweg 2, 5614 Sarmenstorf</p>
+      <p style="margin:0;color:#999;font-size:12px;">${await footerLine()}</p>
     </div>
   </div>
 </body>
@@ -230,14 +239,14 @@ export async function sendContactEmail(data: {
     from: getFrom(),
     to: contactTarget,
     replyTo: data.email,
-    subject: `Neue Kontaktanfrage von ${data.name}`,
+    subject: `Neue Kontaktanfrage von ${data.name.replace(/[\r\n]+/g, " ").slice(0, 80)}`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
         <h2 style="color:#1a1a1a;">Neue Kontaktanfrage</h2>
-        <p><strong>Name:</strong> ${data.name}</p>
-        <p><strong>E-Mail:</strong> <a href="mailto:${data.email}">${data.email}</a></p>
+        <p><strong>Name:</strong> ${escapeHtml(data.name)}</p>
+        <p><strong>E-Mail:</strong> <a href="mailto:${escapeHtml(data.email)}">${escapeHtml(data.email)}</a></p>
         <hr style="border:none;border-top:1px solid #f0e8e0;margin:24px 0;"/>
-        <p style="white-space:pre-wrap;">${data.message}</p>
+        <p style="white-space:pre-wrap;">${escapeHtml(data.message)}</p>
       </div>
     `,
   });
@@ -259,7 +268,7 @@ export async function sendShippingNotification(order: {
         </div>
         <div style="padding:48px;">
           <h2 style="margin:0 0 16px;font-size:28px;color:#1a1a1a;">Dein Paket ist unterwegs! 📦</h2>
-          <p style="color:#666;font-size:16px;line-height:1.7;">Hallo ${order.customerName},<br/><br/>
+          <p style="color:#666;font-size:16px;line-height:1.7;">Hallo ${escapeHtml(order.customerName)},<br/><br/>
             deine Bestellung <strong>#${order.id.slice(0, 8).toUpperCase()}</strong> wurde soeben verschickt.
             Du kannst in wenigen Werktagen mit deinem Paket rechnen.
           </p>
@@ -268,7 +277,7 @@ export async function sendShippingNotification(order: {
           </p>
         </div>
         <div style="background:#faf8f5;padding:20px 48px;text-align:center;border-top:1px solid #f0e8e0;">
-          <p style="margin:0;color:#999;font-size:12px;">© ${new Date().getFullYear()} Nähsüchtig · Kirchweg 2, 5614 Sarmenstorf</p>
+          <p style="margin:0;color:#999;font-size:12px;">${await footerLine()}</p>
         </div>
       </div>`,
   });
@@ -289,6 +298,9 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
           <p style="color:#666;font-size:16px;line-height:1.7;">Klicke auf den Button, um ein neues Passwort zu setzen. Der Link ist 1 Stunde gültig.</p>
           <a href="${resetUrl}" style="display:inline-block;margin:24px 0;padding:16px 32px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:12px;font-weight:700;">Neues Passwort setzen</a>
           <p style="color:#999;font-size:12px;">Falls du diese Anfrage nicht gestellt hast, kannst du diese E-Mail ignorieren.</p>
+        </div>
+        <div style="background:#faf8f5;padding:20px 48px;text-align:center;border-top:1px solid #f0e8e0;">
+          <p style="margin:0;color:#999;font-size:12px;">${await footerLine()}</p>
         </div>
       </div>`,
   });

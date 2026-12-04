@@ -8,6 +8,7 @@ import {
 } from "@react-pdf/renderer";
 import React from "react";
 import type { OrderEmailData } from "./email";
+import { addressOneLine, getSettings } from "./settings";
 
 const styles = StyleSheet.create({
   page: {
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   },
 });
 
-function OrderDocument({ order }: { order: OrderEmailData }) {
+function OrderDocument({ order, footer }: { order: OrderEmailData; footer: string }) {
   const dateStr = new Date(order.createdAt).toLocaleDateString("de-CH", {
     year: "numeric",
     month: "long",
@@ -213,7 +214,7 @@ function OrderDocument({ order }: { order: OrderEmailData }) {
 
         {/* Footer */}
         <Text style={styles.footer}>
-          Nähsüchtig · Kirchweg 2, 5614 Sarmenstorf · Aargau, Schweiz
+          {footer}
         </Text>
       </Page>
     </Document>
@@ -221,6 +222,8 @@ function OrderDocument({ order }: { order: OrderEmailData }) {
 }
 
 export async function generateOrderPdf(order: OrderEmailData): Promise<Buffer> {
-  const buffer = await renderToBuffer(<OrderDocument order={order} />);
+  const s = await getSettings();
+  const footer = [s.companyName, addressOneLine(s), s.contactEmail].filter(Boolean).join(" · ");
+  const buffer = await renderToBuffer(<OrderDocument order={order} footer={footer} />);
   return Buffer.from(buffer);
 }

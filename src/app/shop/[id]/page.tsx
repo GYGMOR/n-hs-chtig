@@ -3,22 +3,22 @@ import ProductDetailView from "@/components/ProductDetailView";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-export const dynamic = "force-dynamic";
-
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  const productId = parseInt(id);
+  if (isNaN(productId)) return { title: "Produkt nicht gefunden" };
   const product = await prisma.product.findUnique({
-    where: { id: parseInt(id) },
+    where: { id: productId },
     include: { category: true },
   });
-  if (!product) return { title: "Produkt nicht gefunden" };
+  if (!product || !product.active) return { title: "Produkt nicht gefunden" };
 
   const description = product.description.replace(/<[^>]*>/g, "").slice(0, 160);
 
   return {
-    title: `${product.name} – Nähsüchtig`,
+    title: product.name,
     description: description || `${product.name} von Nähsüchtig – handgefertigtes Unikat aus dem Artisan Atelier.`,
     openGraph: {
       title: product.name,
@@ -37,7 +37,8 @@ export default async function ProductDetailPage({ params }: Props) {
     where: { id: productId },
     include: { category: true },
   });
-  if (!product) notFound();
+  // Ausgeblendete Produkte sind im Shop nicht erreichbar
+  if (!product || !product.active) notFound();
 
   const related = await prisma.product.findMany({
     where: { active: true, categoryId: product.categoryId, id: { not: productId } },

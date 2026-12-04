@@ -1,34 +1,32 @@
 import { prisma } from "@/lib/prisma";
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
-
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
-
-function toSlug(str: string) {
-  return str.toLowerCase()
-    .replace(/[äöü]/g, (c) => ({ ä: "ae", ö: "oe", ü: "ue" }[c] ?? c))
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
+import { adminApiGuard } from "@/lib/admin-auth";
+import { isPrismaError, toSlug } from "@/lib/api-errors";
 
 export async function GET() {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
-  const categories = await prisma.category.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } });
+  const categories = await prisma.category.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { products: true } } },
+  });
   return Response.json(categories);
 }
 
 export async function POST(req: Request) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
-  const { name } = await req.json();
-  if (!name?.trim()) return Response.json({ error: "Name erforderlich" }, { status: 400 });
+  const { name } = await req.json().catch(() => ({}));
+  if (!name?.trim()) return Response.json({ error: "Bitte einen Namen eingeben." }, { status: 400 });
   const slug = toSlug(name);
-  const category = await prisma.category.create({ data: { name: name.trim(), slug } });
-  return Response.json(category, { status: 201 });
+  if (!slug) return Response.json({ error: "Der Name enthält keine gültigen Zeichen." }, { status: 400 });
+  try {
+    const category = await prisma.category.create({ data: { name: name.trim(), slug } });
+    return Response.json(category, { status: 201 });
+  } catch (err) {
+    if (isPrismaError(err, "P2002")) {
+      return Response.json({ error: `Die Kategorie «${name.trim()}» gibt es schon.` }, { status: 409 });
+    }
+    console.error("Kategorie erstellen fehlgeschlagen:", err);
+    return Response.json({ error: "Kategorie konnte nicht erstellt werden." }, { status: 500 });
+  }
 }

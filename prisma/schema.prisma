@@ -86,6 +86,14 @@ enum OrderStatus {
   CANCELLED
 }
 
+// Frei änderbare Shop-Einstellungen (Adresse, Kontakt, Versand, Texte …)
+// Bearbeitbar im Admin unter "Einstellungen".
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model WebsiteImage {
   id        Int      @id @default(autoincrement())
   key       String   @unique

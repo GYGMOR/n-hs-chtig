@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import AboutClient from "./AboutClient";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Über uns" };
 
 export default async function AboutPage() {
-  let cmsImages: any[] = [];
+  let cmsImages: { key: string; url: string; alt: string; label: string }[] = [];
   try {
     cmsImages = await prisma.websiteImage.findMany({
       where: { page: "about" }

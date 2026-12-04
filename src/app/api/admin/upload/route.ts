@@ -1,21 +1,14 @@
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
+import { adminApiGuard } from "@/lib/admin-auth";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
-
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
 
 async function compressImage(buffer: Buffer, mimeType: string): Promise<{ data: Buffer; ext: string }> {
   try {
     const sharp = (await import("sharp")).default;
     const compressed = await sharp(buffer)
-      .resize({ width: 1200, withoutEnlargement: true })
+      .rotate() // Handy-Fotos richtig drehen (EXIF)
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
     return { data: compressed, ext: "webp" };
@@ -30,7 +23,7 @@ async function compressImage(buffer: Buffer, mimeType: string): Promise<{ data: 
 }
 
 export async function POST(req: Request) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
 
   try {
@@ -41,7 +34,7 @@ export async function POST(req: Request) {
 
     const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!allowedTypes.includes(file.type)) {
-      return Response.json({ error: "Nur JPG, PNG, WEBP oder GIF erlaubt" }, { status: 400 });
+      return Response.json({ error: "Dieses Dateiformat wird nicht unterstützt. Bitte JPG, PNG oder WEBP verwenden." }, { status: 400 });
     }
     if (file.size > 10 * 1024 * 1024) {
       return Response.json({ error: "Datei darf maximal 10 MB gross sein" }, { status: 400 });

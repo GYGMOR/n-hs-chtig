@@ -1,38 +1,37 @@
 import { prisma } from "@/lib/prisma";
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
-
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
-
-function toSlug(str: string) {
-  return str.toLowerCase()
-    .replace(/[äöü]/g, (c) => ({ ä: "ae", ö: "oe", ü: "ue" }[c] ?? c))
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
+import { adminApiGuard } from "@/lib/admin-auth";
+import { isPrismaError, toSlug } from "@/lib/api-errors";
 
 export async function PUT(req: Request, ctx: RouteContext<"/api/admin/categories/[id]">) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
   const { id } = await ctx.params;
-  const { name } = await req.json();
-  if (!name?.trim()) return Response.json({ error: "Name erforderlich" }, { status: 400 });
+  const { name } = await req.json().catch(() => ({}));
+  if (!name?.trim()) return Response.json({ error: "Bitte einen Namen eingeben." }, { status: 400 });
   const slug = toSlug(name);
-  const category = await prisma.category.update({ where: { id: Number(id) }, data: { name: name.trim(), slug } });
-  return Response.json(category);
+  try {
+    const category = await prisma.category.update({ where: { id: Number(id) }, data: { name: name.trim(), slug } });
+    return Response.json(category);
+  } catch (err) {
+    if (isPrismaError(err, "P2002")) {
+      return Response.json({ error: `Die Kategorie «${name.trim()}» gibt es schon.` }, { status: 409 });
+    }
+    console.error("Kategorie speichern fehlgeschlagen:", err);
+    return Response.json({ error: "Kategorie konnte nicht gespeichert werden." }, { status: 500 });
+  }
 }
 
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/admin/categories/[id]">) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
   const { id } = await ctx.params;
   const count = await prisma.product.count({ where: { categoryId: Number(id) } });
-  if (count > 0) return Response.json({ error: `Diese Kategorie hat noch ${count} Produkte. Zuerst Produkte verschieben oder löschen.` }, { status: 409 });
-  await prisma.category.delete({ where: { id: Number(id) } });
+  if (count > 0) {
+    return Response.json(
+      { error: `Diese Kategorie hat noch ${count} Produkt${count === 1 ? "" : "e"}. Bitte die Produkte zuerst einer anderen Kategorie zuweisen oder löschen.` },
+      { status: 409 }
+    );
+  }
+  await prisma.category.delete({ where: { id: Number(id) } }).catch(() => null);
   return new Response(null, { status: 204 });
 }

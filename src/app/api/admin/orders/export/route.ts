@@ -1,13 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
-
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
+import { adminApiGuard } from "@/lib/admin-auth";
 
 function csvEscape(val: unknown): string {
   const str = String(val ?? "").replace(/"/g, '""');
@@ -15,7 +7,7 @@ function csvEscape(val: unknown): string {
 }
 
 export async function GET() {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
 
   const orders = await prisma.order.findMany({
@@ -43,7 +35,8 @@ export async function GET() {
     addr(o),
   ]);
 
-  const csv = [header, ...rows].map((row) => row.map(csvEscape).join(",")).join("\r\n");
+  // Semikolon als Trennzeichen – so öffnet Excel (Schweizer Einstellungen) die Datei direkt in Spalten
+  const csv = [header, ...rows].map((row) => row.map(csvEscape).join(";")).join("\r\n");
 
   return new Response("﻿" + csv, {
     headers: {

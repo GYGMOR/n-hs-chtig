@@ -94,7 +94,7 @@ export default function AboutClient({ cmsImageMap }: AboutClientProps) {
                   Es fing an mit einer alten Nähmaschine und der Faszination für das Geräusch, wenn eine Nadel durch festen Stoff gleitet. Für mich war das Handwerk nie nur Arbeit – es war Therapie, Meditation und Ausdruck zugleich.
                 </p>
                 <p>
-                  Nähsüchtig wurde 2026 in einem kleinen Atelier in Sarmenstorf gegründet. Ohne Businessplan, aber mit der unerschütterlichen Überzeugung, dass Menschen sich nach Objekten sehnen, die eine Geschichte erzählen.
+                  Nähsüchtig wurde 2026 in einem kleinen Atelier im Aargau gegründet. Ohne Businessplan, aber mit der unerschütterlichen Überzeugung, dass Menschen sich nach Objekten sehnen, die eine Geschichte erzählen.
                 </p>
               </div>
 
@@ -132,7 +132,7 @@ export default function AboutClient({ cmsImageMap }: AboutClientProps) {
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 lg:gap-10">
               {[
-                { icon: Scissors, title: "Material", desc: "Wir nutzen ausschließlich pflanzlich gegerbtes Leder und Naturfasern von höchster Güte." },
+                { icon: Scissors, title: "Material", desc: "Wir nutzen ausschliesslich pflanzlich gegerbtes Leder und Naturfasern von höchster Güte." },
                 { icon: Ruler, title: "Präzision", desc: "Jeder Millimeter wird geprüft. Perfektion ist unser Standard, nicht unser Ziel." },
                 { icon: Star, title: "Unikate", desc: "Kein Stück gleicht dem anderen. Jedes Produkt hat seinen eigenen Charakter." },
                 { icon: Heart, title: "Ethik", desc: "Faire Löhne und lokales Handwerk sind das Fundament unseres Ateliers." },
@@ -186,7 +186,7 @@ export default function AboutClient({ cmsImageMap }: AboutClientProps) {
                   Der Ort der <br /> <span className="italic font-light text-foreground/40">Stille.</span>
                 </h2>
                 <p className="text-base md:text-lg lg:text-xl text-foreground/50 leading-relaxed font-light">
-                  Unser Atelier in Sarmenstorf ist mehr als nur eine Werkstatt. Es ist ein Rückzugsort, an dem wir uns die Zeit nehmen, die Dinge richtig zu machen.
+                  Unser Atelier im Aargau ist mehr als nur eine Werkstatt. Es ist ein Rückzugsort, an dem wir uns die Zeit nehmen, die Dinge richtig zu machen.
                 </p>
               </div>
               <Link href="/contact" className="group relative inline-flex items-center gap-3 px-8 py-4 sm:px-10 sm:py-5 md:px-12 md:py-5 bg-foreground text-background font-bold rounded-2xl overflow-hidden transition-all duration-700 hover:scale-105 active:scale-95 shadow-2xl">
@@ -206,7 +206,7 @@ export default function AboutClient({ cmsImageMap }: AboutClientProps) {
         <div className="container mx-auto max-w-3xl text-center">
           <Quote className="w-12 h-12 md:w-16 md:h-16 lg:w-20 lg:h-20 text-accent-rose/20 mx-auto mb-8 md:mb-12" />
           <h3 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-serif font-bold text-foreground leading-tight tracking-tighter mb-10 md:mb-16 italic font-light">
-            "Wir erschaffen nicht einfach Produkte. Wir erschaffen Begleiter für ein ganzes Leben."
+            «Wir erschaffen nicht einfach Produkte. Wir erschaffen Begleiter für ein ganzes Leben.»
           </h3>
           <div className="inline-flex flex-col items-center gap-2">
             <div className="w-16 h-[2px] bg-accent-rose/30 mb-3" />

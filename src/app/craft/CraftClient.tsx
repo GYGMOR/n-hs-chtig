@@ -28,7 +28,7 @@ export default function CraftClient({ cmsImageMap }: CraftClientProps) {
               Handwerk <br /> <span className="italic font-light text-foreground/40">erleben.</span>
             </h1>
             <p className="text-base md:text-lg lg:text-xl text-foreground/50 leading-relaxed font-light">
-              In unserem Atelier in Zürich zelebrieren wir die Kunst des Langsam-Seins. Jedes Produkt ist ein Unikat, gefertigt mit Geduld und höchster Präzision.
+              In unserem Atelier im Aargau zelebrieren wir die Kunst des Langsam-Seins. Jedes Produkt ist ein Unikat, gefertigt mit Geduld und höchster Präzision.
             </p>
           </div>
 

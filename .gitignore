@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# hochgeladene Bilder (liegen auf dem Server im Docker-Volume)
+/public/uploads
+
+# lokale Zugangsdaten / Anleitung mit Passwort
+/ZUGANGSDATEN*
+

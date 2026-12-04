@@ -1,16 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
-
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
+import { adminApiGuard } from "@/lib/admin-auth";
 
 export async function PUT(req: Request, ctx: RouteContext<"/api/admin/images/[id]">) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
 
   try {
@@ -34,7 +26,7 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/admin/images/[id
 }
 
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/admin/images/[id]">) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
 
   try {

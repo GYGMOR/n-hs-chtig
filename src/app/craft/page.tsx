@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import CraftClient from "./CraftClient";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Handwerk" };
 
 export default async function CraftPage() {
-  let cmsImages: any[] = [];
+  let cmsImages: { key: string; url: string; alt: string; label: string }[] = [];
   try {
     cmsImages = await prisma.websiteImage.findMany({
       where: { page: "craft" }

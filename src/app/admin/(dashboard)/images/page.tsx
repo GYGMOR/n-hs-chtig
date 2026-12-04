@@ -20,24 +20,17 @@ export default function AdminImagesPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    fetchImages();
+    fetch("/api/admin/images")
+      .then(async (res) => {
+        if (res.ok) {
+          setImages(await res.json());
+        } else {
+          showMsg("error", "Fehler beim Laden der Bilder");
+        }
+      })
+      .catch(() => showMsg("error", "Netzwerkfehler"))
+      .finally(() => setLoading(false));
   }, []);
-
-  async function fetchImages() {
-    try {
-      const res = await fetch("/api/admin/images");
-      if (res.ok) {
-        const data = await res.json();
-        setImages(data);
-      } else {
-        showMsg("error", "Fehler beim Laden der CMS-Bilder");
-      }
-    } catch {
-      showMsg("error", "Netzwerkfehler");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   function showMsg(type: "success" | "error", text: string) {
     setMessage({ type, text });
@@ -105,7 +98,7 @@ export default function AdminImagesPage() {
         setImages((prev) =>
           prev.map((i) => (i.id === imgId ? { ...i, url } : i))
         );
-        showMsg("success", "Bild erfolgreich hochgeladen! Drücke Speichern, um die Änderung zu sichern.");
+        showMsg("success", "Bild hochgeladen! Jetzt noch «Änderungen speichern» klicken, damit es auf der Webseite erscheint.");
       } else {
         const data = await res.json().catch(() => ({}));
         showMsg("error", data.error ?? "Upload fehlgeschlagen");
@@ -144,11 +137,11 @@ export default function AdminImagesPage() {
   }, {} as Record<string, WebsiteImage[]>);
 
   return (
-    <div className="max-w-6xl mx-auto pb-16">
+    <div className="max-w-6xl pb-16">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Bilder verwalten (CMS)</h1>
-          <p className="text-sm text-gray-500 mt-1">Hier kannst du alle statischen Hintergrund- und Inhaltsbilder der Webseite verwalten.</p>
+          <h1 className="text-2xl font-bold text-gray-900">Bilder der Webseite</h1>
+          <p className="text-sm text-gray-500 mt-1">Hier tauschst du die grossen Bilder auf Startseite, «Über uns» und «Handwerk» aus: Bild hochladen → «Änderungen speichern».</p>
         </div>
       </div>
 
@@ -169,7 +162,7 @@ export default function AdminImagesPage() {
 
         return (
           <div key={pageKey} className="mb-12">
-            <h2 className="text-lg font-bold text-gray-800 mb-6 pb-2 border-b border-gray-150 uppercase tracking-wider">{pageLabel}</h2>
+            <h2 className="text-lg font-bold text-gray-800 mb-6 pb-2 border-b border-gray-200 uppercase tracking-wider">{pageLabel}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {pageImages.map((img) => (
                 <div key={img.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col justify-between">
@@ -242,7 +235,7 @@ export default function AdminImagesPage() {
                             type="text"
                             value={img.url}
                             onChange={(e) => handleInputChange(img.id, "url", e.target.value)}
-                            placeholder="E.g., /uploads/image.jpg oder https://..."
+                            placeholder="z. B. /uploads/bild.webp oder https://…"
                             className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-gray-900 transition-colors text-sm text-gray-800"
                           />
                           <input
@@ -283,7 +276,7 @@ export default function AdminImagesPage() {
                       <button
                         onClick={() => handleDelete(img)}
                         disabled={savingId === img.id}
-                        className="px-4 py-2 text-xs font-semibold text-red-650 hover:bg-red-50 rounded-xl transition-all flex items-center gap-1.5 border border-transparent"
+                        className="px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-xl transition-all flex items-center gap-1.5 border border-transparent"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Bild entfernen
                       </button>

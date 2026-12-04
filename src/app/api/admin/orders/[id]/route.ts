@@ -1,32 +1,42 @@
 import { prisma } from "@/lib/prisma";
-import { verifyAdminToken } from "@/lib/admin-auth";
-import { cookies } from "next/headers";
+import { adminApiGuard } from "@/lib/admin-auth";
+import { isPrismaError } from "@/lib/api-errors";
 import { sendShippingNotification } from "@/lib/email";
 
-async function auth() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("admin_token")?.value;
-  if (!token || !(await verifyAdminToken(token))) return new Response("Unauthorized", { status: 401 });
-  return null;
-}
+const VALID_STATUS = ["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
+type Status = (typeof VALID_STATUS)[number];
 
 export async function PATCH(req: Request, ctx: RouteContext<"/api/admin/orders/[id]">) {
-  const denied = await auth();
+  const denied = await adminApiGuard();
   if (denied) return denied;
 
   const { id } = await ctx.params;
-  const { status } = await req.json();
+  const { status } = (await req.json().catch(() => ({}))) as { status?: Status };
 
-  const prev = await prisma.order.findUnique({ where: { id } });
-  const order = await prisma.order.update({ where: { id }, data: { status } });
-
-  if (prev?.status !== "SHIPPED" && status === "SHIPPED") {
-    try {
-      await sendShippingNotification({ id: order.id, customerName: order.customerName, customerEmail: order.customerEmail });
-    } catch (err) {
-      console.error("Versand-E-Mail Fehler:", err);
-    }
+  if (!status || !VALID_STATUS.includes(status)) {
+    return Response.json({ error: "Ungültiger Status" }, { status: 400 });
   }
 
-  return Response.json(order);
+  try {
+    const prev = await prisma.order.findUnique({ where: { id } });
+    if (!prev) return Response.json({ error: "Bestellung nicht gefunden" }, { status: 404 });
+
+    const order = await prisma.order.update({ where: { id }, data: { status } });
+
+    let emailSent = false;
+    if (prev.status !== "SHIPPED" && status === "SHIPPED") {
+      try {
+        await sendShippingNotification({ id: order.id, customerName: order.customerName, customerEmail: order.customerEmail });
+        emailSent = true;
+      } catch (err) {
+        console.error("Versand-E-Mail Fehler:", err);
+      }
+    }
+
+    return Response.json({ ...order, emailSent });
+  } catch (err) {
+    if (isPrismaError(err, "P2025")) return Response.json({ error: "Bestellung nicht gefunden" }, { status: 404 });
+    console.error("Bestellstatus ändern fehlgeschlagen:", err);
+    return Response.json({ error: "Status konnte nicht geändert werden" }, { status: 500 });
+  }
 }

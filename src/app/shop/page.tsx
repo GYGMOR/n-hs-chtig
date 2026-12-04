@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import ProductGrid from "@/components/ProductGrid";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Shop" };
 
-export default async function ShopPage() {
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const { q } = await searchParams;
+  const initialQuery = Array.isArray(q) ? q[0] ?? "" : q ?? "";
+
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
       where: { active: true },
@@ -14,17 +18,16 @@ export default async function ShopPage() {
   ]);
 
   return (
-    <div className="pt-32 pb-24 px-6 min-h-screen">
+    <div className="pt-28 sm:pt-32 pb-24 px-4 sm:px-6 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-        <div className="mb-16 text-center">
-          <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 text-foreground">
-            Die Kollektion
-          </h1>
+        <div className="mb-12 md:mb-16 text-center">
+          <span className="text-xs font-bold uppercase tracking-[0.4em] text-accent-rose mb-4 block">Shop</span>
+          <h1 className="text-5xl md:text-7xl font-serif font-bold mb-6 text-foreground tracking-tight">Die Kollektion</h1>
           <p className="text-foreground/50 max-w-2xl mx-auto text-lg">
-            Entdecke unsere sorgfältig kuratierte Auswahl an handgefertigten Kunsthandwerkswaren. Jedes Stück ist ein Unikat und mit Leidenschaft gefertigt.
+            Entdecke unsere sorgfältig kuratierte Auswahl an handgefertigten Unikaten. Jedes Stück ist mit Leidenschaft gefertigt.
           </p>
         </div>
-        <ProductGrid products={products} categories={categories} />
+        <ProductGrid key={initialQuery} products={products} categories={categories} initialQuery={initialQuery} />
       </div>
     </div>
   );

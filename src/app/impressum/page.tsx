@@ -1,63 +1,93 @@
+import type { Metadata } from "next";
 import { Mail, Phone } from "lucide-react";
+import LegalPage from "@/components/LegalPage";
+import { addressLines, getSettings, phoneHref } from "@/lib/settings";
 
-export default function ImpressumPage() {
+export const metadata: Metadata = { title: "Impressum" };
+
+export default async function ImpressumPage() {
+  const s = await getSettings();
+  const address = addressLines(s);
+
   return (
-    <div className="pt-32 pb-24 px-6 min-h-screen">
-      <div className="container mx-auto max-w-3xl">
-        <h1 className="text-4xl md:text-6xl font-display font-bold mb-12 text-foreground">Impressum</h1>
-        
-        <div className="glass border-black/[0.05] p-8 md:p-12 rounded-[32px] space-y-12">
-          <section>
-            <h2 className="text-xl font-bold mb-4 text-foreground">Betreiber der Website</h2>
-            <p className="text-foreground/60 leading-relaxed">
-              Made by Nähsüchtig<br />
-              Elena Weber<br />
-              Atelierstrasse 12<br />
-              8004 Zürich<br />
-              Schweiz
-            </p>
-          </section>
+    <LegalPage title="Impressum">
+      <div className="space-y-10">
+        <section>
+          <h2 className="text-xl font-bold mb-4 text-foreground">Betreiberin der Website</h2>
+          <p className="text-foreground/70 leading-relaxed">
+            {s.companyName}
+            {s.ownerName && (
+              <>
+                <br />
+                Inhaberin: {s.ownerName}
+              </>
+            )}
+            {address.map((line) => (
+              <span key={line}>
+                <br />
+                {line}
+              </span>
+            ))}
+          </p>
+        </section>
 
-          <section>
-            <h2 className="text-xl font-bold mb-4 text-foreground">Kontakt</h2>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-foreground/60">
+        <section>
+          <h2 className="text-xl font-bold mb-4 text-foreground">Kontakt</h2>
+          <div className="space-y-3">
+            {s.contactEmail && (
+              <div className="flex items-center gap-3 text-foreground/70">
                 <Mail className="w-5 h-5 text-accent-rose shrink-0" />
-                <a href="mailto:jlonkadubach@made-by-nähsüchtig.ch" className="hover:text-accent-rose transition-colors">
-                  jlonkadubach@made-by-nähsüchtig.ch
+                <a href={`mailto:${s.contactEmail}`} className="hover:text-accent-rose transition-colors break-all">
+                  {s.contactEmail}
                 </a>
               </div>
-              <div className="flex items-center gap-3 text-foreground/60">
-                <Phone className="w-5 h-5 text-accent-rose" />
-                <span>+41 44 123 45 67</span>
+            )}
+            {s.phone && (
+              <div className="flex items-center gap-3 text-foreground/70">
+                <Phone className="w-5 h-5 text-accent-rose shrink-0" />
+                <a href={phoneHref(s.phone)} className="hover:text-accent-rose transition-colors">
+                  {s.phone}
+                </a>
               </div>
-            </div>
-          </section>
+            )}
+          </div>
+        </section>
 
+        {(s.uid || s.commercialRegister || s.vatNumber) && (
           <section>
-            <h2 className="text-xl font-bold mb-4 text-foreground">Handelsregister</h2>
-            <p className="text-foreground/60 leading-relaxed">
-              Eingetragener Firmenname: Made by Nähsüchtig<br />
-              Nummer: CHE-123.456.789<br />
-              Handelsregisteramt: Zürich
+            <h2 className="text-xl font-bold mb-4 text-foreground">Unternehmensangaben</h2>
+            <p className="text-foreground/70 leading-relaxed">
+              {s.uid && (
+                <>
+                  UID: {s.uid}
+                  <br />
+                </>
+              )}
+              {s.commercialRegister && (
+                <>
+                  Handelsregister: {s.commercialRegister}
+                  <br />
+                </>
+              )}
+              {s.vatNumber && <>MWST-Nummer: {s.vatNumber}</>}
             </p>
           </section>
+        )}
 
-          <section>
-            <h2 className="text-xl font-bold mb-4 text-foreground">Mehrwertsteuer</h2>
-            <p className="text-foreground/60 leading-relaxed">
-              MWST-Nummer: CHE-123.456.789 MWST
-            </p>
-          </section>
+        <section>
+          <h2 className="text-xl font-bold mb-4 text-foreground">Haftungsausschluss</h2>
+          <p className="text-foreground/70 leading-relaxed">
+            Wir übernehmen keinerlei Gewähr hinsichtlich der inhaltlichen Richtigkeit, Genauigkeit, Aktualität, Zuverlässigkeit und Vollständigkeit der Informationen. Haftungsansprüche wegen Schäden materieller oder immaterieller Art, welche aus dem Zugriff oder der Nutzung bzw. Nichtnutzung der veröffentlichten Informationen, durch Missbrauch der Verbindung oder durch technische Störungen entstanden sind, werden ausgeschlossen.
+          </p>
+        </section>
 
-          <section>
-            <h2 className="text-xl font-bold mb-4 text-foreground">Haftungsausschluss</h2>
-            <p className="text-foreground/60 leading-relaxed">
-              Der Autor übernimmt keinerlei Gewähr hinsichtlich der inhaltlichen Richtigkeit, Genauigkeit, Aktualität, Zuverlässigkeit und Vollständigkeit der Informationen. Haftungsansprüche gegen den Autor wegen Schäden materieller oder immaterieller Art, welche aus dem Zugriff oder der Nutzung bzw. Nichtnutzung der veröffentlichten Informationen, durch Missbrauch der Verbindung oder durch technische Störungen entstanden sind, werden ausgeschlossen.
-            </p>
-          </section>
-        </div>
+        <section>
+          <h2 className="text-xl font-bold mb-4 text-foreground">Urheberrechte</h2>
+          <p className="text-foreground/70 leading-relaxed">
+            Die Urheber- und alle anderen Rechte an Inhalten, Bildern und Fotos auf dieser Website gehören ausschliesslich {s.companyName} oder den speziell genannten Rechteinhabern.
+          </p>
+        </section>
       </div>
-    </div>
+    </LegalPage>
   );
 }

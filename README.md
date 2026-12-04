@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Made by Nähsüchtig – Online-Shop
 
-## Getting Started
+Online-Shop für handgefertigte Unikate aus dem Aargau. Next.js 16 (App Router) · Prisma 7 / PostgreSQL · Stripe Checkout · Tailwind CSS 4.
 
-First, run the development server:
+📖 **Anleitung für das Admin-Center (mit Screenshots): [docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
+
+## Funktionen
+
+**Shop:** Startseite, Kollektion mit Filtern/Suche/Sortierung, Produktseiten, Warenkorb (Preise & Lager werden live abgeglichen), Kasse mit Stripe, Kundenkonto (Bestellungen, Profil, Passwort vergessen), Kontaktformular, Newsletter, Impressum/AGB/Datenschutz.
+
+**Admin-Center (`/admin`):**
+
+| Bereich | Was man tun kann |
+|---|---|
+| Dashboard | offene Versände, Umsatz, knapper Lagerbestand, fehlende Angaben |
+| Produkte | erstellen, bearbeiten, Bilder hochladen & sortieren, ausblenden, auf Startseite zeigen, löschen |
+| Bestellungen | Status ändern (Versendet → automatische Versand-E-Mail), Details, CSV-Export für Excel |
+| Kategorien | anlegen, umbenennen, löschen |
+| Bilder (CMS) | grosse Bilder auf Startseite / Über uns / Handwerk austauschen |
+| Einstellungen | Adresse, Telefon, E-Mail, Impressum-Angaben, Versandkosten, Gratisversand, Lieferzeit, Social-Media-Links, Startseiten-Texte, AGB & Datenschutz, Admin-Passwort |
+
+Alles aus den **Einstellungen** wird automatisch im Footer, auf der Kontaktseite, im Impressum, in E-Mails und auf dem PDF-Kaufbeleg verwendet.
+
+## Lokal starten
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env          # Werte anpassen (DATABASE_URL usw.)
+npx prisma db push            # Tabellen anlegen
+npm run db:seed               # Admin-Konto + Demo-Daten (nur bei leerer DB)
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deployment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Jeder Push auf `main` baut über GitHub Actions ein Docker-Image (`ghcr.io/gygmor/made-by-naehsuechtig:latest`); Watchtower aktualisiert den Container auf dem Server automatisch. Beim Start führt `start.sh` aus:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. `prisma db push` – Datenbankschema aktualisieren (nur additive Änderungen)
+2. `prisma/seed.ts` – legt fehlende Grunddaten an; **überschreibt oder ergänzt keine bestehenden Produkte**
+3. `node server.js`
 
-## Learn More
+Hochgeladene Bilder liegen im Docker-Volume `uploads` (`/app/public/uploads`).
 
-To learn more about Next.js, take a look at the following resources:
+## Umgebungsvariablen
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Siehe [.env.example](.env.example). Wichtig in Produktion: `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ADMIN_JWT_SECRET`, `CUSTOMER_JWT_SECRET`, `SMTP_*`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Stripe-Webhook: `https://<domain>/api/webhooks/stripe` mit den Events `checkout.session.completed` und `checkout.session.async_payment_succeeded`.
 
-## Deploy on Vercel
+## Sicherheit
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Preise werden beim Checkout ausschliesslich aus der Datenbank berechnet.
+- Alle `/api/admin/*`-Routen prüfen das Admin-Login; das Admin-Center ist zusätzlich über `src/proxy.ts` geschützt.
+- Das Admin-Passwort steht nicht im Code (nur als bcrypt-Hash im Seed) und kann im Admin-Center unter *Einstellungen* geändert werden.

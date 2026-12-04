@@ -1,5 +1,9 @@
 version: "3.8"
 
+# Alle Geheimnisse (Datenbank, Stripe, SMTP …) kommen aus der Datei ".env"
+# im selben Ordner wie diese docker-compose.yml – NIE direkt hier eintragen,
+# denn dieses Repository ist öffentlich. Vorlage: .env.example
+
 services:
   naehsuechtig:
     image: ghcr.io/gygmor/made-by-naehsuechtig:latest
@@ -10,7 +14,8 @@ services:
     environment:
       NODE_ENV: "production"
       PORT: "3000"
-      DATABASE_URL: "postgres://sysadmin:rzP3MHh%3FZDckRe@db:5432/made-by-n%C3%A4hs%C3%BCchtig"
+      # Bricht mit klarer Meldung ab, falls DATABASE_URL in der .env fehlt
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL fehlt in der .env-Datei}
       NEXT_PUBLIC_APP_URL: "https://xn--made-by-nhschtig-3nb84b.ch"
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
